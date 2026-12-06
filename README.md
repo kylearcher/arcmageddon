@@ -59,5 +59,7 @@ parallax in mas, stellar mass in solar masses), `epochs.parquet` (one row per vi
 Research code, as used for the paper it accompanies. It runs and reproduces the paper's numbers; it is not yet a
 packaged library. Needs only numpy, pandas and pyarrow.
 
+MIT licence (see `LICENSE`).
+
 This work uses data from the European Space Agency mission Gaia, processed by the Gaia Data Processing and Analysis
 Consortium.
