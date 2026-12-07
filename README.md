@@ -48,11 +48,33 @@ parallax in mas, stellar mass in solar masses), `epochs.parquet` (one row per vi
 `obs_time_tcb`, `scan_pos_angle`, `parallax_factor_al`, `centroid_pos_al`, `centroid_pos_error_al`) and
 `hgca.parquet` (may be empty).
 
+## Results table
+
+`results/arcs_table.csv` is the per-star table that accompanies the paper: one row for each of the 210 red dwarfs
+within 150 light-years whose arc has a clear, stable fit and whose most probable companion is below stellar mass.
+The 25 planetary-mass candidates are marked (`planetary_mass_candidate`), as are the ten that pass the tests against
+noise (`one_of_the_ten`); the table is sorted with those first.
+
+- **Star:** `gaia_dr4_id`, `name`, `G_mag`, `distance_ly`.
+- **Fit:** `search_class` (long orbit or acceleration), the likeliest class, the median mass and the probability of
+  planetary mass under each prior, and the range of mass and period over the periods that fit. Masses are in Jupiter
+  masses and assume a dark companion.
+- **Signs of a companion star:** a catalogued companion within 300 au, excess brightness for the star's colour (in
+  G and Ks), a close neighbour without a parallax.
+- **Other lists:** whether the star is on Gaia DR4's acceleration list, and its companion probability in the pilot
+  DR4 table of the Hipparcos-Gaia survey team where it appears there.
+- **Tests:** the curvature score, the strongest of 2,000 noise-only copies, the weakest subset, the swing in the
+  acceleration's direction, and whether the star passes each form of the tests.
+- **Candidates only:** image-quality numbers from Gaia DR3; whether an equal-mass twin is the only companion star
+  that fits, with the twin's expected separation and velocity semi-amplitude; and, for the ten, the share of the fit
+  that a twin takes under the census prior and with twins four times commoner.
+
 ## Files
 
 - `scripts/arcmageddon.py`: the fitter.
 - `scripts/dr4_epochs.py`: reads Gaia DR4 epoch astrometry and reduces it to one measurement per visit.
 - `scripts/run_bundle.py`: runs the fitter on a folder of stars, in parallel.
+- `results/arcs_table.csv`: the per-star results (above).
 
 ## Status
 
