@@ -8,11 +8,10 @@ Yahalomi et al. (the Gaia-4 paper, Sec. II.2) we
   2. clip CCDs more than 5 sigma from their pass's median;
   3. combine each pass into one epoch by inverse-variance weighting.
 
-Sources today: the 12-star DR4 prerelease file shipped in Dan's repo. From 2026-12-02,
-`fetch_archive` pulls any named source from the Gaia Archive (UNTESTED until release).
+Sources: the per-visit files that run_bundle.py unpacks, or `fetch_archive`, which pulls a named source from the
+Gaia Archive.
 
-    .venv312/bin/python scripts/dr4_epochs.py                       # list the prerelease stars
-    .venv312/bin/python scripts/dr4_epochs.py 1457486023639239296   # Gaia-4: epochs + a one-companion fit
+Used through run_bundle.py. Its own command line needs astropy and the epochalypse package, which the example does not.
 """
 import sys
 import warnings
@@ -117,7 +116,7 @@ class ArchiveDown(RuntimeError):
     """The archive is answering, but with a holding page: stop the run rather than log 1,600 failures."""
 
 
-# Where a star's epochs can live. Downloading is pull_epochs.py / release_day.py's job, never done here.
+# Where a star's epochs can live. Nothing is downloaded unless fetch_archive is called.
 DR4_DIR = REPO / "data" / "dr4"                        # raw/<id>.vot as downloaded, epochs/<id>.parquet per pass (this machine only)
 PACKED_DIR = REPO / "shared" / "epochs"                # part-NNNN.parquet: per-pass epochs for pulled stars, travels by git
 _prerelease = _packed = None
@@ -176,7 +175,7 @@ def colour_term(epochs, max_gap_days=0.2, min_pairs=8, when=None):
     measures the colour error without touching a real companion's signal. (A plain six-number fit gets a slightly
     lower chi-squared on quiet stars but is thrown off by orbits: HD 114762, Gaia BH3.)
     when: "early" or "late" uses only pairs before or after mid-2018. For red stars the error measured this way is
-    three to four times larger after mid-2018 than before (776 quiet stars, 3 Dec 2026: scripts/oneoff/view_offset.py),
+    three to four times larger after mid-2018 than before (measured on 776 quiet stars),
     so one number for the whole mission leaves about half the late disagreement between the views in place."""
     if epochs is None or "colour_factor_al" not in epochs.columns or len(epochs) < 20 or not np.isfinite(epochs["colour_factor_al"]).all():
         return float("nan"), float("nan")
@@ -202,7 +201,7 @@ def view_gap(epochs, when=None, max_gap_days=0.2, min_pairs=8, min_sigma=2.5):
     clearly there (under min_sigma times its own scatter-based error).
     An orbit barely moves the star in two hours, so this does not absorb a companion's signal. It is not exactly
     zero though: a loud, short orbit (G 203-47: 9.7 mas every 14.9 d, 0.3 mas in two hours) adds scatter to the
-    pairs (cloud session's note, shared/results/COLOUR_FIX_NOTE.md). The error used here therefore comes from the
+    pairs. The error used here therefore comes from the
     pairs' actual scatter, not the quoted errors, so such a star fails the min_sigma test and is left alone.
     when: "early" / "late" = pairs before / after mid-2018 only."""
     if epochs is None or len(epochs) < 20 or "transit_id" not in epochs.columns:
@@ -264,7 +263,7 @@ def load_epochs(source_id):
             table = fetch_archive(int(source_id), save_to=raw)
             ids = np.unique(np.asarray(table["source_id"]))
             ep = per_epoch(table, int(source_id) if int(source_id) in ids else int(ids[0]))
-        elif "colour_factor_al" not in ep.columns:      # cloud: an unpacked file from before the column existed
+        elif "colour_factor_al" not in ep.columns:      # an unpacked file from before the column existed
             global _packed
             if _packed is None:
                 _packed = read_packed()

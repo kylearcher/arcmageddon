@@ -6,7 +6,7 @@
 A bundle is a folder under shared/remote/ with ids.txt (Gaia ids), stars.csv (name, G, parallax, star mass),
 epochs.parquet (Gaia DR4 per-visit measurements, one row a visit, with source_id) and hgca.parquet (Hipparcos-Gaia
 rows, may be empty). This script unpacks it to where the fitter looks (data/, never overwriting), fits each star
-under both priors and writes shared/results/arcmageddon_<bundle>.csv. Resumable. About 90 s a star on one core.
+under both priors and writes shared/results/arcmageddon_<bundle>.csv. Resumable. Under a minute a star on a recent machine.
 """
 import os
 import subprocess
@@ -21,7 +21,7 @@ COLS = ["sid", "label", "g", "parallax_mas", "mstar_msun"]
 
 
 def prepare(tag):
-    """Put the packed files where arcfit reads them. Existing files are left alone."""
+    """Put the packed files where the fitter reads them. Existing files are left alone."""
     src = REPO / "shared/remote" / tag
     ep_dir = REPO / "data/dr4/epochs"; ep_dir.mkdir(parents=True, exist_ok=True); (REPO / "data/cache").mkdir(parents=True, exist_ok=True)
     for sid, g in pd.read_parquet(src / "epochs.parquet").groupby("source_id"):
@@ -29,7 +29,7 @@ def prepare(tag):
         if not f.exists():
             g.drop(columns="source_id").reset_index(drop=True).to_parquet(f, index=False)
     rk = REPO / "data/dr4/ranked.csv"
-    if not rk.exists():                                               # arcfit only needs it to exist; the stars come from stars.csv
+    if not rk.exists():                                               # the fitter only needs it to exist; the stars come from stars.csv
         pd.DataFrame(columns=COLS).to_csv(rk, index=False)
     hg = REPO / "data/cache/hgca_full.parquet"
     if not hg.exists():
@@ -49,7 +49,7 @@ def worker(tag, k, n, limit):
         hit = st[st.sid == str(name)]
         return hit.iloc[0] if len(hit) else None
     A.find = find
-    A.simbad_rv = lambda sids: {}                                     # no catalogue lookups on a remote box; motions.csv has Gaia's speeds
+    A.simbad_rv = lambda sids: {}                                     # no catalogue lookups here; motions.csv has Gaia's line-of-sight speeds
     ids = [x.strip() for x in (REPO / "shared/remote" / tag / "ids.txt").read_text().splitlines() if x.strip()][:limit][k::n]
     part = REPO / "data/remote" / tag; part.mkdir(parents=True, exist_ok=True)
     A.batch(ids, out=(part / f"part_{k}.csv").resolve())

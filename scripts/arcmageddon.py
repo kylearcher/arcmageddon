@@ -1,7 +1,7 @@
-"""arcfit: what orbits could be behind a slow pull (a companion whose lap is longer than Gaia watched)?
+"""arcmageddon: what orbits could be behind an astrometric arc (a companion whose orbit is longer than Gaia watched)?
 
-harv and the release-day search look for a period. On a partial arc there is no period to find: a whole family of
-orbits fits. arcfit maps that family instead of hunting for one answer.
+Ordinary orbit fitters look for a period. On a partial arc there is no period to find: a whole family of
+orbits fits. arcmageddon maps that family instead of hunting for one answer.
 
 How it works (the same trick as OFTI and The Joker, applied to Gaia's scan measurements):
   1. Draw a few hundred thousand trial orbits "shapes": period, stretch (eccentricity) and where on the lap the
@@ -16,8 +16,8 @@ How it works (the same trick as OFTI and The Joker, applied to Gaia's scan measu
 The answer is a weighted cloud of orbits: mass and period ranges with honest probabilities, the chance it is
 planet-mass, and where the companion should be on the sky now.
 
-    .venv312/bin/python scripts/arcfit.py "Ross 917" 6061787515837800448      # labels or Gaia ids
-    .venv312/bin/python scripts/arcfit.py --known                             # the stars with a published slow planet
+    python scripts/run_bundle.py example      # the supported way to run it (see the README); this file's own command
+                                              # line expects a local table of stars that is not part of the repository
 """
 import json
 import sys
@@ -37,7 +37,7 @@ JD2017_5 = 2457936.875
 DR3_WINDOW = (2014.5686, 2017.4014)
 HIP_HALF_SPAN = 1.6                 # Hipparcos watched for about 3.3 years
 AU_YR_MS = 4740.47                  # 1 au/yr in m/s
-SIGNAL_WEAK, SIGNAL_CLEAR = 3.5, 6.0   # signal score: quiet stars and pure-noise reruns stay under about 3 (see ARCFIT.md)
+SIGNAL_WEAK, SIGNAL_CLEAR = 3.5, 6.0   # signal score: quiet stars and pure-noise reruns stay under about 3
 YR = lambda jd: 2010 + (jd - 2455197.5) / 365.25  # noqa: E731
 TWO_PI = 2 * np.pi
 
@@ -218,7 +218,7 @@ def companion_mass(a_mas, P_yr, mstar, plx):
 # Priors
 class Prior:
     """What we assume before looking. `flat`: every factor of ten in period and in mass equally likely, any
-    eccentricity up to 0.95. `pop`: what surveys find around nearby stars (see ARCFIT.md): companions split into
+    eccentricity up to 0.95. `pop`: what surveys find around nearby stars: companions split into
     planets, brown dwarfs and stars with their own period and eccentricity habits."""
 
     def __init__(self, kind="flat", P_lo_yr=4.0, P_hi_yr=3000.0, m_lo=1e-5, m_hi=2.0, e_max=0.95, mstar=1.0):
@@ -282,7 +282,7 @@ MS_MG = np.array([[-1, 4.0], [1.0, 2.2], [2.5, 1.6], [4.0, 1.15], [4.8, 1.0], [5
 
 
 def ms_abs_g(m):
-    """Absolute G of a main-sequence star of mass m (Suns); the same rough relation slow_pull.partner_mass uses."""
+    """Absolute G of a main-sequence star of mass m (Suns); a rough relation."""
     return np.interp(-np.asarray(m), -MS_MG[:, 1], MS_MG[:, 0])
 
 
@@ -541,8 +541,8 @@ def tables():
             if gid and (f.parent / "rv.csv").exists():
                 rvf[str(gid)] = f.parent / "rv.csv"
         _cache["rv"] = rvf
-        cf = REPO / "data/cache/harps_rvcat.parquet"                 # ESO's public HARPS catalogue, cleaned by scripts/harps_rvcat.py
-        cats = [pd.read_parquet(f).reindex(columns=["sid", "bjd", "rv_ms", "err_ms", "instrument", "tie_sigma"]) for f in (cf, REPO / "data/cache/carmenes_dr1.parquet") if f.exists()]   # + CARMENES DR1 (scripts/carmenes_rvcache.py)
+        cf = REPO / "data/cache/harps_rvcat.parquet"                 # ESO's public HARPS catalogue, if a cleaned copy is present
+        cats = [pd.read_parquet(f).reindex(columns=["sid", "bjd", "rv_ms", "err_ms", "instrument", "tie_sigma"]) for f in (cf, REPO / "data/cache/carmenes_dr1.parquet") if f.exists()]   # + CARMENES DR1, likewise
         _cache["rvcat"] = {k: g for k, g in pd.concat(cats, ignore_index=True).groupby("sid")} if cats else {}
         mf = REPO / "shared/targets/motions.csv"
         _cache["motions"] = pd.read_csv(mf, dtype={"source_id": str}).drop_duplicates("source_id").set_index("source_id") if mf.exists() else pd.DataFrame()
@@ -665,7 +665,7 @@ def batch(sids, out=BATCH_OUT):
 if __name__ == "__main__":
     warnings.simplefilter("ignore")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if "--batch" in sys.argv:           # arcfit.py --batch [file with one Gaia id per line]; default: the atlas's unseen sub-stellar candidates
+    if "--batch" in sys.argv:           # --batch [file with one Gaia id per line]; default: the atlas's unseen sub-stellar candidates
         if args:
             ids = [ln.split(",")[0].strip() for ln in Path(args[0]).read_text().splitlines() if ln.strip() and ln[0].isdigit()]
         else:

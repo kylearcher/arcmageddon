@@ -36,7 +36,7 @@ Tested on stars and synthetic companions with known answers:
 ## Try it
 
     python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-    .venv/bin/python scripts/run_bundle.py example 2 --limit 2      # two stars, about 3 minutes
+    .venv/bin/python scripts/run_bundle.py example 2 --limit 2      # two stars, about a minute
     .venv/bin/python scripts/run_bundle.py example                  # all ten, one process per core
 
 The example bundle (`shared/remote/example/`) holds the Gaia DR4 per-visit measurements of ten nearby red dwarfs
@@ -58,7 +58,8 @@ noise (`one_of_the_ten`); the table is sorted with those first.
 - **Star:** `gaia_dr4_id`, `name`, `G_mag`, `distance_ly`.
 - **Fit:** `search_class` (long orbit or acceleration), the likeliest class, the median mass and the probability of
   planetary mass under each prior, and the range of mass and period over the periods that fit. Masses are in Jupiter
-  masses and assume a dark companion.
+  masses and assume a dark companion; the mass range is capped at 2 solar masses (2,095 Jupiter masses), the heaviest
+  companion the fit allows. Stars with no common name are listed by their Gaia DR4 number.
 - **Signs of a companion star:** a catalogued companion within 300 au, excess brightness for the star's colour (in
   G and Ks), a close neighbour without a parallax.
 - **Other lists:** whether the star is on Gaia DR4's acceleration list, and its companion probability in the pilot
@@ -78,10 +79,22 @@ noise (`one_of_the_ten`); the table is sorted with those first.
 
 ## Status
 
-Research code, as used for the paper it accompanies. It runs and reproduces the paper's numbers; it is not yet a
-packaged library. Needs only numpy, pandas and pyarrow.
+Research code, as used for the paper it accompanies. `run_bundle.py` is the supported way to run it and reproduces the
+paper's fits for the ten example stars; the other columns of the results table (the tests against noise, the checks on
+image quality and on twin stars) come from analysis code that is not in this repository. It is not yet a packaged
+library: the fitter's own command line expects local tables that are not included. Needs only numpy, pandas and pyarrow.
 
 MIT licence (see `LICENSE`).
 
-This work uses data from the European Space Agency mission Gaia, processed by the Gaia Data Processing and Analysis
-Consortium.
+## Data and credit
+
+The example measurements are Gaia DR4 epoch astrometry, reduced to one measurement per visit following Yahalomi et al.
+(the epochalypse papers), with two small corrections described in the paper. `hgca.parquet` holds one row of the
+Hipparcos-Gaia Catalog of Accelerations (Brandt 2021, ApJS 254, 42).
+
+This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia),
+processed by the Gaia Data Processing and Analysis Consortium (DPAC,
+https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions,
+in particular the institutions participating in the Gaia Multilateral Agreement.
+
+If you use this code or the table, please cite the accompanying paper (reference to be added on release).
