@@ -37,9 +37,9 @@ Tested on stars and synthetic companions with known answers:
 
     python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
     .venv/bin/python scripts/run_bundle.py example 2 --limit 2      # two stars, about 3 minutes
-    .venv/bin/python scripts/run_bundle.py example                  # all nine, one process per core
+    .venv/bin/python scripts/run_bundle.py example                  # all ten, one process per core
 
-The example bundle (`shared/remote/example/`) holds the Gaia DR4 per-visit measurements of nine nearby red dwarfs
+The example bundle (`shared/remote/example/`) holds the Gaia DR4 per-visit measurements of ten nearby red dwarfs
 with planetary-mass candidates. Results land in `shared/results/arcmageddon_example.csv`. The first star, StKM 1-253,
 should come out at about 3 Jupiter masses under both priors.
 
